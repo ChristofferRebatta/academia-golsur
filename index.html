@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academia GolSur · Reserva de Clases de Fútbol</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #090e1a;
+      --bg-surface: #111827;
+      --bg-surface-2: #172033;
+      --bg-input: #0b1220;
+      --border-subtle: #243049;
+      --border-strong: #334466;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --pitch-green: #16a34a;
+      --pitch-green-hover: #15803d;
+      --pitch-green-soft: rgba(22, 163, 74, 0.14);
+      --accent-blue: #0ea5e9;
+      --accent-blue-soft: rgba(14, 165, 233, 0.14);
+      --danger-red: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warning-amber: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra superior del simulador de flujos */
+    .flow-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(9, 14, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 18px;
+    }
+
+    .flow-bar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-tag {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-ball {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #16a34a, #0ea5e9);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3);
+    }
+
+    .brand-tag strong {
+      display: block;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tag span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+    }
+
+    .mode-btn.active {
+      background: var(--pitch-green);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+    }
+
+    .step-stepper {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+    }
+
+    .step-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill:hover:not(:disabled) {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+    }
+
+    .step-pill.active {
+      background: var(--accent-blue-soft);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .step-pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .step-sep {
+      color: var(--text-dim);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .btn-reset {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-2);
+    }
+
+    /* Escenario principal */
+    .stage-wrapper {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    /* Contenedor de Vista Escritorio */
+    .desktop-shell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .desktop-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 28px;
+      background: rgba(11, 18, 32, 0.9);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .desktop-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .desktop-menu {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-surface-2);
+    }
+
+    .nav-link-btn.active {
+      color: #ffffff;
+      background: var(--pitch-green-soft);
+      border-color: rgba(22, 163, 74, 0.45);
+    }
+
+    /* Contenedor de Vista Móvil */
+    .mobile-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0 16px;
+    }
+
+    .mobile-caption {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 410px;
+      min-height: 740px;
+      background: var(--bg-surface);
+      border: 8px solid #1f2937;
+      border-radius: 36px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-notch-bar {
+      background: #070b14;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .phone-pill {
+      width: 78px;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+
+    .phone-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Inicio */
+    .hero-desktop {
+      padding: 48px 32px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+      background: radial-gradient(circle at top right, rgba(22, 163, 74, 0.14), transparent 55%),
+                  radial-gradient(circle at bottom left, rgba(14, 165, 233, 0.12), transparent 50%);
+    }
+
+    .hero-mobile {
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 24px;
+      background: radial-gradient(circle at top, rgba(22, 163, 74, 0.16), transparent 60%);
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--pitch-green-soft);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.25);
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 3.6vw, 42px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .hero-title span {
+      color: #4ade80;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 24px;
+      max-width: 560px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-highlights {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .highlight-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .highlight-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .highlight-item strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .highlight-item span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Botones generales */
+    .btn-primary {
+      background: var(--pitch-green);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--pitch-green-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      background: #263248;
+      color: #64748b;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: #202c44;
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    /* Sección Horarios en Escritorio */
+    .schedules-desktop {
+      padding: 28px 32px;
+    }
+
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .desktop-catalog-grid {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .filter-panel {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .filter-panel h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .filter-panel p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .select-control,
+    .input-control {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color 0.2s ease;
+    }
+
+    .select-control:focus,
+    .input-control:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .filter-actions button {
+      flex: 1;
+    }
+
+    /* Lista y tarjetas de clases */
+    .classes-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .class-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .class-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .class-card.sold-out {
+      opacity: 0.78;
+      background: rgba(23, 32, 51, 0.55);
+    }
+
+    .class-meta-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .tag-sede {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-blue-soft);
+      color: #38bdf8;
+    }
+
+    .tag-day-time {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .class-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .class-coach {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .class-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cupos-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .cupos-ok {
+      background: var(--pitch-green-soft);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.25);
+    }
+
+    .cupos-low {
+      background: var(--warning-soft);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .cupos-none {
+      background: var(--danger-soft);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+
+    .btn-sin-cupos {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: not-allowed;
+    }
+
+    /* Móvil: barra superior interna y tarjetas compactas */
+    .mobile-top-bar {
+      padding: 14px 16px;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-top-bar h2 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .mobile-top-bar p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mobile-scroll-area {
+      padding: 14px 16px 24px;
+      display: grid;
+      gap: 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .mobile-class-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .mobile-class-card.sold-out {
+      opacity: 0.78;
+    }
+
+    .mobile-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Panel de filtros en móvil (Bottom Sheet / Modal) */
+    .mobile-filter-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .mobile-filter-sheet {
+      width: 100%;
+      background: var(--bg-surface-2);
+      border-top: 1px solid var(--border-strong);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px 24px;
+      box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(28px);
+        opacity: 0.6;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .btn-close-sheet {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-close-sheet:hover {
+      color: var(--text-main);
+    }
+
+    /* Revisar reserva y Confirmación */
+    .review-container {
+      padding: 28px 24px;
+      max-width: 760px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .review-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .summary-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .summary-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .summary-box strong {
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .review-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .confirmed-banner {
+      background: var(--pitch-green-soft);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .confirmed-banner h2 {
+      color: #4ade80;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .code-badge {
+      display: inline-block;
+      margin-top: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: #38bdf8;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .empty-state {
+      background: var(--bg-surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .inline-error {
+      color: #f87171;
+      font-size: 12px;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .hero-desktop {
+        grid-template-columns: 1fr;
+        padding: 32px 20px;
+      }
+
+      .desktop-catalog-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .schedules-desktop {
+        padding: 20px 18px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .summary-grid,
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .review-container {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Barra superior de control de vista y flujo -->
+  <header class="flow-bar" aria-label="Control de flujo del prototipo">
+    <div class="flow-bar-inner">
+      <div class="brand-tag">
+        <div class="brand-ball">GS</div>
+        <div>
+          <strong>Academia GolSur</strong>
+          <span>Prototipo interactivo de reservas</span>
+        </div>
+      </div>
+
+      <!-- Selector entre Vista Escritorio y Vista Móvil -->
+      <div class="mode-switch" role="group" aria-label="Seleccionar vista">
+        <button id="btn-mode-desktop" class="mode-btn active" type="button" onclick="setViewMode('desktop')">
+          Vista Escritorio (1. Flujo web)
+        </button>
+        <button id="btn-mode-mobile" class="mode-btn" type="button" onclick="setViewMode('mobile')">
+          Vista Móvil (2. Flujo móvil)
+        </button>
+      </div>
+
+      <!-- Navegación paso a paso -->
+      <nav id="step-stepper" class="step-stepper" aria-label="Pasos del flujo"></nav>
+
+      <button class="btn-reset" type="button" onclick="resetPrototype()">
+        Reiniciar
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenedor donde se renderiza la vista activa -->
+  <main id="app-stage" class="stage-wrapper"></main>
+
+  <script>
+    // Catálogo de clases de fútbol para Academia GolSur
+    const CLASSES_CATALOG = [
+      {
+        id: 'CLS-01',
+        sede: 'Sede Surco',
+        dia: 'Lunes',
+        hora: '16:00 - 17:30',
+        clase: 'Sub-8 · Fundamentos y Control',
+        entrenador: 'Prof. Ricardo Paredes',
+        cupos: 5
+      },
+      {
+        id: 'CLS-02',
+        sede: 'Sede Surco',
+        dia: 'Lunes',
+        hora: '17:30 - 19:00',
+        clase: 'Sub-10 · Pase y Desmarque',
+        entrenador: 'Prof. Ricardo Paredes',
+        cupos: 0
+      },
+      {
+        id: 'CLS-03',
+        sede: 'Sede San Borja',
+        dia: 'Martes',
+        hora: '16:30 - 18:00',
+        clase: 'Sub-12 · Táctica Ofensiva',
+        entrenador: 'Prof. Martín Salazar',
+        cupos: 4
+      },
+      {
+        id: 'CLS-04',
+        sede: 'Sede Lurín',
+        dia: 'Miércoles',
+        hora: '15:30 - 17:00',
+        clase: 'Sub-8 · Coordinación y Juego',
+        entrenador: 'Prof. Daniela Quispe',
+        cupos: 6
+      },
+      {
+        id: 'CLS-05',
+        sede: 'Sede San Borja',
+        dia: 'Jueves',
+        hora: '17:00 - 18:30',
+        clase: 'Sub-14 · Finalización y Posición',
+        entrenador: 'Prof. Martín Salazar',
+        cupos: 0
+      },
+      {
+        id: 'CLS-06',
+        sede: 'Sede Surco',
+        dia: 'Viernes',
+        hora: '16:00 - 17:30',
+        clase: 'Sub-12 · Partido y Transiciones',
+        entrenador: 'Prof. Ricardo Paredes',
+        cupos: 2
+      },
+      {
+        id: 'CLS-07',
+        sede: 'Sede Lurín',
+        dia: 'Sábado',
+        hora: '09:00 - 10:30',
+        clase: 'Sub-10 · Escuela Formativa Sabatina',
+        entrenador: 'Prof. Daniela Quispe',
+        cupos: 7
+      },
+      {
+        id: 'CLS-08',
+        sede: 'Sede San Borja',
+        dia: 'Sábado',
+        hora: '10:45 - 12:15',
+        clase: 'Sub-14 · Preparación Física y Balón',
+        entrenador: 'Prof. Martín Salazar',
+        cupos: 3
+      }
+    ];
+
+    const SEDES = ['Todas', 'Sede Surco', 'Sede San Borja', 'Sede Lurín'];
+    const DIAS = ['Todos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    // Estado de la aplicación
+    const state = {
+      viewMode: 'desktop', // 'desktop' | 'mobile'
+      step: 'inicio', // 'inicio' | 'horarios' | 'revisar' | 'confirmacion'
+      selectedSede: 'Todas',
+      selectedDia: 'Todos',
+      draftSede: 'Todas',
+      draftDia: 'Todos',
+      mobileFilterOpen: false,
+      selectedClassId: null,
+      parentName: 'Patricia Mendoza',
+      playerName: 'Mateo Mendoza',
+      bookingCode: '',
+      formError: ''
+    };
+
+    // Cambia entre Vista Escritorio y Vista Móvil
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      state.mobileFilterOpen = false;
+      render();
+    }
+
+    // Cambia de paso en el flujo
+    function goToStep(nextStep) {
+      if (nextStep === 'revisar' && !state.selectedClassId) return;
+      if (nextStep === 'confirmacion' && !state.bookingCode) return;
+      state.step = nextStep;
+      state.mobileFilterOpen = false;
+      state.formError = '';
+      render();
+    }
+
+    // Reinicia el flujo completo
+    function resetPrototype() {
+      state.step = 'inicio';
+      state.selectedSede = 'Todas';
+      state.selectedDia = 'Todos';
+      state.draftSede = 'Todas';
+      state.draftDia = 'Todos';
+      state.mobileFilterOpen = false;
+      state.selectedClassId = null;
+      state.parentName = 'Patricia Mendoza';
+      state.playerName = 'Mateo Mendoza';
+      state.bookingCode = '';
+      state.formError = '';
+      render();
+    }
+
+    // Filtra clases según sede y día seleccionados
+    function getFilteredClasses() {
+      return CLASSES_CATALOG.filter((item) => {
+        const okSede = state.selectedSede === 'Todas' || item.sede === state.selectedSede;
+        const okDia = state.selectedDia === 'Todos' || item.dia === state.selectedDia;
+        return okSede && okDia;
+      });
+    }
+
+    // Actualización directa en filtros laterales de escritorio
+    function onDesktopFilterChange(type, value) {
+      if (type === 'sede') state.selectedSede = value;
+      if (type === 'dia') state.selectedDia = value;
+      render();
+    }
+
+    // Limpia filtros en escritorio
+    function clearDesktopFilters() {
+      state.selectedSede = 'Todas';
+      state.selectedDia = 'Todos';
+      render();
+    }
+
+    // Abre el panel de filtros en móvil
+    function openMobileFilterPanel() {
+      state.draftSede = state.selectedSede;
+      state.draftDia = state.selectedDia;
+      state.mobileFilterOpen = true;
+      render();
+    }
+
+    // Cierra el panel de filtros en móvil sin aplicar cambios pendientes
+    function closeMobileFilterPanel() {
+      state.mobileFilterOpen = false;
+      render();
+    }
+
+    // Actualiza selección temporal dentro del panel móvil
+    function onMobileDraftChange(type, value) {
+      if (type === 'sede') state.draftSede = value;
+      if (type === 'dia') state.draftDia = value;
+      render();
+    }
+
+    // Aplica los filtros seleccionados en el panel móvil y cierra el panel
+    function applyMobileFilters() {
+      state.selectedSede = state.draftSede;
+      state.selectedDia = state.draftDia;
+      state.mobileFilterOpen = false;
+      render();
+    }
+
+    // Selecciona una clase con cupos disponibles y pasa a Revisar reserva
+    function selectClassForBooking(classId) {
+      const found = CLASSES_CATALOG.find((c) => c.id === classId);
+      if (!found || found.cupos <= 0) return;
+      state.selectedClassId = found.id;
+      state.step = 'revisar';
+      state.mobileFilterOpen = false;
+      state.formError = '';
+      render();
+    }
+
+    // Confirma la reserva y genera código
+    function handleConfirmBooking(event) {
+      event.preventDefault();
+      const parentVal = state.parentName.trim();
+      const playerVal = state.playerName.trim();
+
+      if (!parentVal || !playerVal) {
+        state.formError = 'Completa el nombre del padre/madre y del jugador/hijo para confirmar.';
+        render();
+        return;
+      }
+
+      const chosen = CLASSES_CATALOG.find((c) => c.id === state.selectedClassId);
+      if (!chosen || chosen.cupos <= 0) {
+        state.formError = 'Este horario ya no tiene cupos disponibles.';
+        render();
+        return;
+      }
+
+      const randomDigits = Math.floor(1000 + Math.random() * 9000);
+      state.bookingCode = `GS-${chosen.id.replace('CLS-', '')}-${randomDigits}`;
+      state.step = 'confirmacion';
+      state.formError = '';
+      render();
+    }
+
+    // Helper para escapar texto en atributos HTML
+    function escapeAttr(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    // Renderiza la barra de pasos superior
+    function renderStepper() {
+      const stepper = document.getElementById('step-stepper');
+      const steps = [
+        { id: 'inicio', label: 'Inicio' },
+        { id: 'horarios', label: 'Horarios' },
+        { id: 'revisar', label: 'Revisar reserva' },
+        { id: 'confirmacion', label: 'Confirmación' }
+      ];
+
+      stepper.innerHTML = steps
+        .map((st, idx) => {
+          const isActive = state.step === st.id;
+          const isDisabled =
+            (st.id === 'revisar' && !state.selectedClassId) ||
+            (st.id === 'confirmacion' && !state.bookingCode);
+
+          const sep = idx < steps.length - 1 ? '<span class="step-sep">→</span>' : '';
+          return `
+            <button
+              type="button"
+              class="step-pill ${isActive ? 'active' : ''}"
+              ${isDisabled ? 'disabled' : ''}
+              onclick="goToStep('${st.id}')"
+            >
+              ${st.label}
+            </button>
+            ${sep}
+          `;
+        })
+        .join('');
+    }
+
+    // Renderiza la insignia de cupos
+    function renderCuposBadge(cupos) {
+      if (cupos <= 0) {
+        return '<span class="cupos-pill cupos-none">0 cupos · Sin cupos</span>';
+      }
+      if (cupos <= 3) {
+        return `<span class="cupos-pill cupos-low">${cupos} cupos disponibles</span>`;
+      }
+      return `<span class="cupos-pill cupos-ok">${cupos} cupos disponibles</span>`;
+    }
+
+    // Renderiza botón de acción de reserva o bloqueado si no hay cupos
+    function renderReserveAction(item, compact = false) {
+      const sizeClass = compact ? 'btn-sm' : 'btn-sm';
+      if (item.cupos <= 0) {
+        return '<button type="button" class="btn-sin-cupos" disabled aria-disabled="true">Sin cupos</button>';
+      }
+      return `
+        <button type="button" class="btn-primary ${sizeClass}" onclick="selectClassForBooking('${item.id}')">
+          Reservar
+        </button>
+      `;
+    }
+
+    // Vista 1: Inicio
+    function renderInicio(isMobile) {
+      const ctaLabel = isMobile ? 'Ver horarios' : 'Ir a Horarios';
+      const containerClass = isMobile ? 'hero-mobile' : 'hero-desktop';
+
+      return `
+        <section class="${containerClass}">
+          <div>
+            <div class="badge-chip">⚽ Academia GolSur · Temporada Formativa</div>
+            <h1 class="hero-title">
+              Reserva la clase de fútbol de tu hijo <span>sin esperar por WhatsApp</span>
+            </h1>
+            <p class="hero-desc">
+              Consulta al instante qué sedes, días y categorías tienen cupos disponibles y asegura un lugar en pocos pasos.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn-primary" onclick="goToStep('horarios')">
+                ${ctaLabel}
+              </button>
+              ${
+                !isMobile
+                  ? '<button type="button" class="btn-secondary" onclick="goToStep(\'horarios\')">Filtrar por sede y día</button>'
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="hero-highlights">
+            <div class="highlight-item">
+              <div class="highlight-dot"></div>
+              <div>
+                <strong>Cupos visibles al momento</strong>
+                <span>Revisa cuántos lugares quedan o si el turno figura como «Sin cupos».</span>
+              </div>
+            </div>
+            <div class="highlight-item">
+              <div class="highlight-dot"></div>
+              <div>
+                <strong>Sedes y días filtrables</strong>
+                <span>Filtra fácilmente por Sede Surco, Sede San Borja o Sede Lurín y por día de la semana.</span>
+              </div>
+            </div>
+            <div class="highlight-item">
+              <div class="highlight-dot"></div>
+              <div>
+                <strong>Revisión y código inmediato</strong>
+                <span>Verifica sede, día, hora y clase antes de confirmar y obtén tu código de reserva.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // Vista 2: Horarios (Escritorio con panel lateral + Móvil con botón Filtrar y bottom-sheet)
+    function renderHorarios(isMobile) {
+      const filtered = getFilteredClasses();
+      const activeFilterCount =
+        (state.selectedSede !== 'Todas' ? 1 : 0) + (state.selectedDia !== 'Todos' ? 1 : 0);
+
+      if (!isMobile) {
+        const sedeOptions = SEDES.map(
+          (s) => `<option value="${escapeAttr(s)}" ${state.selectedSede === s ? 'selected' : ''}>${s}</option>`
+        ).join('');
+        const diaOptions = DIAS.map(
+          (d) => `<option value="${escapeAttr(d)}" ${state.selectedDia === d ? 'selected' : ''}>${d}</option>`
+        ).join('');
+
+        const cardsHtml =
+          filtered.length > 0
+            ? filtered
+                .map(
+                  (item) => `
+                  <article class="class-card ${item.cupos <= 0 ? 'sold-out' : ''}">
+                    <div>
+                      <div class="class-meta-top">
+                        <span class="tag-sede">${item.sede}</span>
+                        <span class="tag-day-time">${item.dia} · ${item.hora}</span>
+                      </div>
+                      <h3 class="class-title">${item.clase}</h3>
+                      <p class="class-coach">${item.entrenador} · Código ${item.id}</p>
+                    </div>
+                    <div class="class-right">
+                      ${renderCuposBadge(item.cupos)}
+                      ${renderReserveAction(item, false)}
+                    </div>
+                  </article>
+                `
+                )
+                .join('')
+            : `
+              <div class="empty-state">
+                <h3>No hay clases con los filtros actuales</h3>
+                <p>Prueba cambiar la sede o el día para ver más horarios disponibles.</p>
+                <button type="button" class="btn-secondary" onclick="clearDesktopFilters()">Limpiar filtros</button>
+              </div>
+            `;
+
+        return `
+          <section class="schedules-desktop">
+            <div class="section-header-row">
+              <div>
+                <h1 class="section-title">Horarios disponibles</h1>
+                <p class="section-subtitle">
+                  ${
+                    activeFilterCount > 0
+                      ? `Mostrando ${filtered.length} clase(s) filtradas (${state.selectedSede} · ${state.selectedDia}).`
+                      : `Mostrando ${filtered.length} clases programadas en todas las sedes.`
+                  }
+                </p>
+              </div>
+              <button type="button" class="btn-secondary btn-sm" onclick="goToStep('inicio')">
+                ← Volver a Inicio
+              </button>
+            </div>
+
+            <div class="desktop-catalog-grid">
+              <aside class="filter-panel" aria-label="Filtros laterales por sede y día">
+                <h3>Filtros por sede y día</h3>
+                <p>Los resultados se actualizan automáticamente al cambiar.</p>
+
+                <div class="field-group">
+                  <label class="field-label" for="desktop-filter-sede">Sede</label>
+                  <select
+                    id="desktop-filter-sede"
+                    class="select-control"
+                    onchange="onDesktopFilterChange('sede', this.value)"
+                  >
+                    ${sedeOptions}
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="desktop-filter-dia">Día</label>
+                  <select
+                    id="desktop-filter-dia"
+                    class="select-control"
+                    onchange="onDesktopFilterChange('dia', this.value)"
+                  >
+                    ${diaOptions}
+                  </select>
+                </div>
+
+                <div class="filter-actions">
+                  <button type="button" class="btn-secondary btn-sm" onclick="clearDesktopFilters()">
+                    Limpiar filtros
+                  </button>
+                  <button type="button" class="btn-primary btn-sm" onclick="render()">
+                    Aplicar
+                  </button>
+                </div>
+              </aside>
+
+              <div class="classes-list">
+                ${cardsHtml}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      // Vista Móvil de Horarios + Panel de filtros · Sede y día
+      const mobileCardsHtml =
+        filtered.length > 0
+          ? filtered
+              .map(
+                (item) => `
+                <article class="mobile-class-card ${item.cupos <= 0 ? 'sold-out' : ''}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="tag-sede">${item.sede}</span>
+                    <span class="tag-day-time">${item.dia} · ${item.hora}</span>
+                  </div>
+                  <div>
+                    <h3 class="class-title" style="font-size:15px;">${item.clase}</h3>
+                    <p class="class-coach">${item.entrenador}</p>
+                  </div>
+                  <div class="mobile-card-footer">
+                    ${renderCuposBadge(item.cupos)}
+                    ${renderReserveAction(item, true)}
+                  </div>
+                </article>
+              `
+              )
+              .join('')
+          : `
+            <div class="empty-state">
+              <h3>Sin horarios para este filtro</h3>
+              <p>Abre el panel de filtros para elegir otra sede o día.</p>
+              <button type="button" class="btn-primary btn-sm" onclick="openMobileFilterPanel()">Filtrar</button>
+            </div>
+          `;
+
+      const draftSedeOpts = SEDES.map(
+        (s) => `<option value="${escapeAttr(s)}" ${state.draftSede === s ? 'selected' : ''}>${s}</option>`
+      ).join('');
+      const draftDiaOpts = DIAS.map(
+        (d) => `<option value="${escapeAttr(d)}" ${state.draftDia === d ? 'selected' : ''}>${d}</option>`
+      ).join('');
+
+      const filterSheetHtml = state.mobileFilterOpen
+        ? `
+          <div class="mobile-filter-backdrop" onclick="if(event.target === this) closeMobileFilterPanel()">
+            <div class="mobile-filter-sheet" role="dialog" aria-modal="true" aria-label="Panel de filtros · Sede y día">
+              <div class="sheet-header">
+                <div>
+                  <h3>Panel de filtros · Sede y día</h3>
+                  <p style="font-size:11px; color:var(--text-muted);">Elige sede y día y toca «Aplicar filtros»</p>
+                </div>
+                <button type="button" class="btn-close-sheet" aria-label="Cerrar panel de filtros" onclick="closeMobileFilterPanel()">✕</button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="mobile-draft-sede">Sede</label>
+                <select
+                  id="mobile-draft-sede"
+                  class="select-control"
+                  onchange="onMobileDraftChange('sede', this.value)"
+                >
+                  ${draftSedeOpts}
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="mobile-draft-dia">Día</label>
+                <select
+                  id="mobile-draft-dia"
+                  class="select-control"
+                  onchange="onMobileDraftChange('dia', this.value)"
+                >
+                  ${draftDiaOpts}
+                </select>
+              </div>
+
+              <div style="display:flex; gap:10px; margin-top:14px;">
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  style="flex:1;"
+                  onclick="onMobileDraftChange('sede', 'Todas'); onMobileDraftChange('dia', 'Todos');"
+                >
+                  Restablecer
+                </button>
+                <button type="button" class="btn-primary" style="flex:1.4;" onclick="applyMobileFilters()">
+                  Aplicar filtros
+                </button>
+              </div>
+            </div>
+          </div>
+        `
+        : '';
+
+      return `
+        <div class="mobile-top-bar">
+          <div>
+            <h2>Horarios</h2>
+            <p>
+              ${
+                activeFilterCount > 0
+                  ? `${filtered.length} resultado(s) · ${state.selectedSede} / ${state.selectedDia}`
+                  : `${filtered.length} horarios disponibles`
+              }
+            </p>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" onclick="openMobileFilterPanel()">
+            Filtrar${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </button>
+        </div>
+
+        <div class="mobile-scroll-area">
+          ${mobileCardsHtml}
+        </div>
+
+        ${filterSheetHtml}
+      `;
+    }
+
+    // Vista 3: Revisar reserva
+    function renderRevisarReserva(isMobile) {
+      const chosen = CLASSES_CATALOG.find((c) => c.id === state.selectedClassId) || CLASSES_CATALOG[0];
+
+      return `
+        <section class="review-container" style="${isMobile ? 'padding: 18px 16px;' : ''}">
+          <div class="badge-chip">Paso 3 · Revisar reserva</div>
+          <h1 class="section-title" style="font-size:${isMobile ? '20px' : '24px'};">Revisar datos de la reserva</h1>
+          <p class="section-subtitle" style="margin-bottom:18px;">
+            Verifica el horario seleccionado y los datos del apoderado y jugador antes de confirmar.
+          </p>
+
+          <div class="review-card">
+            <strong style="font-size:14px; color:#38bdf8;">Horario elegido</strong>
+            <div class="summary-grid">
+              <div class="summary-box">
+                <span>Sede</span>
+                <strong>${chosen.sede}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Día</span>
+                <strong>${chosen.dia}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Hora</span>
+                <strong>${chosen.hora}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Clase / Categoría</span>
+                <strong>${chosen.clase}</strong>
+              </div>
+            </div>
+          </div>
+
+          <form class="review-card" onsubmit="handleConfirmBooking(event)">
+            <strong style="display:block; font-size:14px; margin-bottom:12px;">Datos para la reserva</strong>
+            <div class="form-grid-2">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="input-parent-name">Nombre del padre o madre</label>
+                <input
+                  id="input-parent-name"
+                  type="text"
+                  class="input-control"
+                  value="${escapeAttr(state.parentName)}"
+                  oninput="state.parentName = this.value;"
+                  placeholder="Ej. Patricia Mendoza"
+                />
+              </div>
+
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="input-player-name">Nombre del jugador o hijo/a</label>
+                <input
+                  id="input-player-name"
+                  type="text"
+                  class="input-control"
+                  value="${escapeAttr(state.playerName)}"
+                  oninput="state.playerName = this.value;"
+                  placeholder="Ej. Mateo Mendoza"
+                />
+              </div>
+            </div>
+
+            ${state.formError ? `<p class="inline-error">${state.formError}</p>` : ''}
+
+            <div class="review-actions">
+              <button type="button" class="btn-secondary" onclick="goToStep('horarios')">
+                Cambiar horario
+              </button>
+              <button type="submit" class="btn-primary">
+                Confirmar reserva
+              </button>
+            </div>
+          </form>
+        </section>
+      `;
+    }
+
+    // Vista 4: Confirmación
+    function renderConfirmacion(isMobile) {
+      const chosen = CLASSES_CATALOG.find((c) => c.id === state.selectedClassId) || CLASSES_CATALOG[0];
+
+      return `
+        <section class="review-container" style="${isMobile ? 'padding: 18px 16px;' : ''}">
+          <div class="confirmed-banner">
+            <div class="badge-chip" style="margin-bottom:8px;">✓ Registro completado</div>
+            <h2>Reserva confirmada</h2>
+            <p style="font-size:13px; color:var(--text-main);">
+              La clase ha quedado registrada para <strong>${escapeAttr(state.playerName)}</strong>. Presenta este código al llegar a la sede.
+            </p>
+            <span class="code-badge">Código de reserva: ${state.bookingCode}</span>
+          </div>
+
+          <div class="review-card">
+            <strong style="font-size:14px; color:#4ade80;">Detalle de la reserva confirmada</strong>
+            <div class="summary-grid">
+              <div class="summary-box">
+                <span>Sede</span>
+                <strong>${chosen.sede}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Día</span>
+                <strong>${chosen.dia}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Hora</span>
+                <strong>${chosen.hora}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Clase</span>
+                <strong>${chosen.clase}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Jugador / Hijo</span>
+                <strong>${escapeAttr(state.playerName)}</strong>
+              </div>
+              <div class="summary-box">
+                <span>Padre / Madre</span>
+                <strong>${escapeAttr(state.parentName)}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="btn-primary" onclick="goToStep('inicio')">
+              Volver al inicio
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    // Renderiza el contenido según el paso activo
+    function renderCurrentStep(isMobile) {
+      switch (state.step) {
+        case 'inicio':
+          return renderInicio(isMobile);
+        case 'horarios':
+          return renderHorarios(isMobile);
+        case 'revisar':
+          return renderRevisarReserva(isMobile);
+        case 'confirmacion':
+          return renderConfirmacion(isMobile);
+        default:
+          return renderInicio(isMobile);
+      }
+    }
+
+    // Renderizado principal de toda la aplicación
+    function render() {
+      const btnDesktop = document.getElementById('btn-mode-desktop');
+      const btnMobile = document.getElementById('btn-mode-mobile');
+      const stage = document.getElementById('app-stage');
+
+      const isMobile = state.viewMode === 'mobile';
+      btnDesktop.classList.toggle('active', !isMobile);
+      btnMobile.classList.toggle('active', isMobile);
+
+      renderStepper();
+
+      if (!isMobile) {
+        stage.innerHTML = `
+          <div class="desktop-shell">
+            <div class="desktop-nav">
+              <button type="button" class="desktop-brand" onclick="goToStep('inicio')">
+                <span class="brand-ball" style="width:30px; height:30px; font-size:13px;">GS</span>
+                <span>Academia GolSur</span>
+              </button>
+              <div class="desktop-menu" role="navigation" aria-label="Menú principal de escritorio">
+                <button
+                  type="button"
+                  class="nav-link-btn ${state.step === 'inicio' ? 'active' : ''}"
+                  onclick="goToStep('inicio')"
+                >
+                  Inicio
+                </button>
+                <button
+                  type="button"
+                  class="nav-link-btn ${state.step === 'horarios' ? 'active' : ''}"
+                  onclick="goToStep('horarios')"
+                >
+                  Horarios
+                </button>
+              </div>
+            </div>
+            ${renderCurrentStep(false)}
+          </div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div class="mobile-stage">
+            <p class="mobile-caption">
+              Simulación de vista móvil (2. Flujo móvil) · Toca «Ver horarios», «Filtrar» o «Reservar»
+            </p>
+            <div class="phone-frame">
+              <div class="phone-notch-bar">
+                <span>09:41</span>
+                <div class="phone-pill"></div>
+                <span>GolSur</span>
+              </div>
+              <div class="phone-body">
+                ${renderCurrentStep(true)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Inicialización al cargar el documento
+    document.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>
